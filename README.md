@@ -6,6 +6,7 @@
 [![Image](https://img.shields.io/badge/documentation-%E2%9C%93-blue.svg)](https://github.com/hippke/tls/tree/master/docs)
 [![Image](https://img.shields.io/badge/tutorials-%E2%9C%93-blue.svg)](https://github.com/hippke/tls/tree/master/tutorials)
 [![Image](https://img.shields.io/badge/arXiv-1901.02015-blue.svg)](https://arxiv.org/abs/1901.02015)
+[![Image](https://img.shields.io/badge/arXiv-2612.17665-blue.svg)](https://arxiv.org/abs/2612.17665)
 
 
 ## Motivation
@@ -77,6 +78,23 @@ archivePrefix = {arXiv},
  primaryClass = {astro-ph.EP},
        adsurl = {https://ui.adsabs.harvard.edu/\#abs/2019A&A...623A..39H},
       adsnote = {Provided by the SAO/NASA Astrophysics Data System}
+}
+```
+
+If you use TLS 2 (simultaneous GP detrending, the GPU search), please also cite [Hippke & Heller (2026), *Transit Least Squares 2.0 with simultaneous GP detrending: A fast and sensitive transit search*](https://arxiv.org/abs/2612.17665):
+
+```
+@ARTICLE{2026arXiv261217665H,
+       author = {{Hippke}, Michael and {Heller}, Ren{\'e}},
+        title = "{Transit Least Squares 2.0 with simultaneous GP detrending: A fast and sensitive transit search}",
+      journal = {arXiv e-prints},
+         year = 2026,
+        month = dec,
+          eid = {arXiv:2612.17665},
+        pages = {arXiv:2612.17665},
+archivePrefix = {arXiv},
+       eprint = {2612.17665},
+ primaryClass = {astro-ph.EP}
 }
 ```
 
