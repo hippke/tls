@@ -8,6 +8,12 @@ The versioning scheme is: major.minor.revision
 - **minor:** Will be increased when adding functionality in a backwards-compatible manner. Will be documented in this changelog.
 - **revision:** Will be increased for backwards-compatible bug fixes and very minor added functionality. Will not always be documented in this changelog.
 
+## Version 2.4.0 (27 December 2026)
+
+- **Fixed:** `snr_pink_per_transit` hardly included red noise: the noise was estimated from the scatter of the points within windows of a transit duration, so that noise correlated over longer times dropped out. It is now $\sqrt{\sigma_w^2/n + \sigma_r^2}$ ([Pont et al. 2006](https://ui.adsabs.harvard.edu/#abs/2006MNRAS.373..231P/abstract)), with the white noise $\sigma_w$ and the red noise $\sigma_r$ from the out-of-transit data and $n$ the number of points of each transit. In simulations of white and red noise the estimate agrees with the true noise to 10 % (before: up to about 10 times too small). **The values change for all light curves**, and are much lower for those with red noise; thresholds on `snr_pink_per_transit` need to be revised. For white noise it now agrees with `snr_per_transit` also for few points per transit, where it was too high.
+- **Fixed:** `snr_pink_per_transit` was too low, infinite or NaN if many transits fall into gaps of the data, e.g., for TESS sectors observed years apart (PR \#119 by Jan Jakub Rusak).
+- **Changed:** All other results are unchanged. The internal function `stats.pink_noise` is replaced by `stats.transit_noise`.
+
 ## Version 2.3.0 (12 November 2026)
 
 - **Changed:** The CPU period fold of `gp.search` and of the `events` backend (`fold="blocked"`) is vectorized and sums in single precision by default, as the GPU fold: about 5x faster than in 2.2.0 (409,600 points of the PLATO light curve of the paper's Figure 3, one core: the fold 6.2 s -> 1.3 s). On 84 light curves with injected transits near the detection threshold the SDE changed by at most 3e-5 and no best period or detection changed. `gp.search(fold_precision="float64")` (`TLS_EVENTS_FOLD_PRECISION=float64` for the `events` backend) gives the bit-identical results of 2.2.0, still about 3x faster.

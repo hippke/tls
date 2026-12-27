@@ -133,12 +133,14 @@ def test_stats_gap():
     # estimate (std 5.71 ppm instead of 4.97 ppm; injected noise: 5 ppm).
     # Old (buggy) values: snr_per_transit [0, 37.052, 36.558], snr 52.050,
     # snr_pink_per_transit [0, 45.477, 44.871]
+    # TLS 2.4.0: snr_pink_per_transit from transit_noise. The noise is white, so
+    # it equals snr_per_transit (was 50.669, 49.994).
     numpy.testing.assert_almost_equal(
         results.snr_per_transit, [0.0, 42.641, 42.072], decimal=3
     )
     numpy.testing.assert_almost_equal(results.snr, 59.90114533765367, decimal=3)
     numpy.testing.assert_almost_equal(
-        results.snr_pink_per_transit, [0.0, 50.669, 49.994], decimal=3
+        results.snr_pink_per_transit, [0.0, 42.640, 42.071], decimal=3
     )
     print("passed")
 

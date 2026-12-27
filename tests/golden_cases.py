@@ -17,7 +17,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 #   v2 = own transit model (transit_model.py) instead of batman.
 #   v3 = v2 + duration limits from grid.duration_limit_masses (BUGS.md F1:
 #        interval extremes, density-clipped). Only narrow_stellar differs
-#        from v2. Default.
+#        from v2. Default. snr_pink_per_transit updated in TLS 2.4.0
+#        (stats.transit_noise); v1 and v2 keep the old values.
 GOLDEN_SET = os.environ.get("TLS_GOLDEN_SET", "v3")
 GOLDEN_DIR = os.path.join(HERE, "golden", GOLDEN_SET)
 DATA = os.path.join(HERE, "data")

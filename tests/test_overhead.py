@@ -10,7 +10,6 @@ from transitleastsquares.backends.pool import schedule
 from transitleastsquares.helpers import _pad_to_length, running_median
 from transitleastsquares.stats import (
     _between,
-    _pink_noise,
     count_stats,
     intransit_stats,
 )
@@ -49,49 +48,6 @@ def test_running_median_fallbacks():
     numpy.testing.assert_array_equal(running_median(x, 31), median_reference(x, 31))
     y = numpy.random.default_rng(1).normal(size=300)
     numpy.testing.assert_array_equal(running_median(y, 30), median_reference(y, 30))
-
-
-def pink_reference(data, width):
-    total = 0.0
-    datapoints = len(data) - width + 1
-    for i in range(datapoints):
-        mean = 0.0
-        for j in range(i, i + width):
-            mean += data[j]
-        mean /= width
-        var = 0.0
-        for j in range(i, i + width):
-            var += (data[j] - mean) ** 2
-        total += numpy.sqrt(var / width) / width**0.5
-    return total / datapoints
-
-
-def test_pink_noise_bit_identical():
-    rng = numpy.random.default_rng(3)
-    for n, w in [(1, 1), (3, 2), (4, 1), (7, 4), (50, 7), (333, 40), (1000, 1000)]:
-        x = 1 + rng.normal(0, 1e-3, n)
-        assert _pink_noise(x, w) == pink_reference(x, w)
-
-
-def test_pink_noise_rolling():
-    """Long light curves: running sums, equal to the exact sum up to rounding;
-    short ones keep their exact bits (above)."""
-    from transitleastsquares import stats
-
-    rng = numpy.random.default_rng(5)
-    for n, w in [(1, 1), (50, 7), (20000, 1), (20000, 300), (20000, 20000), (100000, 5000)]:
-        x = 1 + rng.normal(0, 1e-3, n) + 1e-3 * numpy.sin(numpy.arange(n) / 500)
-        exact = _pink_noise(x, w)
-        new = stats._pink_noise_rolling(x, w)
-        print(n, w, abs(new / exact - 1) if exact else new)
-        assert abs(new - exact) <= 1e-11 * max(exact, 1e-30) or (w == 1 and new < 1e-10)
-    assert stats.pink_noise(x[:1000], 40) == _pink_noise(x[:1000], 40)
-    old = stats.PINK_ROLLING_CELLS
-    stats.PINK_ROLLING_CELLS = 0
-    try:
-        assert stats.pink_noise(x[:1000], 40) == stats._pink_noise_rolling(x[:1000], 40)
-    finally:
-        stats.PINK_ROLLING_CELLS = old
 
 
 def test_between_matches_mask():

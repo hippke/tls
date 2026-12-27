@@ -76,95 +76,38 @@ def rp_rs_from_depth(depth, law, params):
         ) ** (1 / 2)
 
 
-@numba.njit(cache=True)
-def _pink_noise(data, width):
-    """Windows are evaluated four at a time with independent accumulators
-    (instruction-level parallelism); each window's sums run in the same
-    order as before and the per-window terms are added to the total in
-    window order, so the result is bit-identical to the one-window loop."""
-    total = 0.0
-    datapoints = len(data) - width + 1
-    i = 0
-    while i + 4 <= datapoints:
-        m0 = 0.0
-        m1 = 0.0
-        m2 = 0.0
-        m3 = 0.0
-        for j in range(width):
-            m0 += data[i + j]
-            m1 += data[i + 1 + j]
-            m2 += data[i + 2 + j]
-            m3 += data[i + 3 + j]
-        m0 /= width
-        m1 /= width
-        m2 /= width
-        m3 /= width
-        v0 = 0.0
-        v1 = 0.0
-        v2 = 0.0
-        v3 = 0.0
-        for j in range(width):
-            v0 += (data[i + j] - m0) ** 2
-            v1 += (data[i + 1 + j] - m1) ** 2
-            v2 += (data[i + 2 + j] - m2) ** 2
-            v3 += (data[i + 3 + j] - m3) ** 2
-        total += numpy.sqrt(v0 / width) / width**0.5
-        total += numpy.sqrt(v1 / width) / width**0.5
-        total += numpy.sqrt(v2 / width) / width**0.5
-        total += numpy.sqrt(v3 / width) / width**0.5
-        i += 4
-    for k in range(i, datapoints):
-        mean = 0.0
-        for j in range(k, k + width):
-            mean += data[j]
-        mean /= width
-        var = 0.0
-        for j in range(k, k + width):
-            var += (data[j] - mean) ** 2
-        total += numpy.sqrt(var / width) / width**0.5
-    return total / datapoints
+def transit_noise(t, y, width):
+    """White and red noise of out-of-transit data on the time scale of a transit.
 
+    Returns the variances (white, red) such that the mean of n points within a
+    transit of duration `width` (same unit as t) has the variance white / n + red
+    (Pont et al. 2006, MNRAS 373, 231).
 
-PINK_ROLLING_CELLS = 1e8  # points x window above which pink_noise uses running sums (> 0.1 s)
-
-
-@numba.njit(cache=True, nogil=True)
-def _pink_noise_rolling(data, width):
-    """_pink_noise in O(n) with running sums of the centred data, recomputed
-    now and then against drift: equal up to rounding (about 1e-13), not bit by bit."""
-    n = len(data)
-    datapoints = n - width + 1
-    center = numpy.mean(data)
-    s1 = 0.0
-    s2 = 0.0
-    total = 0.0
-    root = width**0.5
-    for i in range(datapoints):
-        if i % 4096 == 0:
-            s1 = 0.0
-            s2 = 0.0
-            for j in range(i, i + width):
-                v = data[j] - center
-                s1 += v
-                s2 += v * v
-        else:
-            old = data[i - 1] - center
-            new = data[i + width - 1] - center
-            s1 += new - old
-            s2 += new * new - old * old
-        var = (s2 - s1 * s1 / width) / width
-        total += numpy.sqrt(max(var, 0.0)) / root
-    return total / datapoints
-
-
-def pink_noise(data, width):
-    """Mean standard deviation of the mean in sliding windows of `width` points"""
-    if width < 1 or len(data) - width + 1 < 1:
-        raise ValueError("pink_noise: invalid window")
-    data = numpy.ascontiguousarray(data, dtype=float)
-    if (len(data) - width + 1) * float(width) > PINK_ROLLING_CELLS:
-        return _pink_noise_rolling(data, int(width))
-    return _pink_noise(data, int(width))
+    Windows of the length of a transit slide over the data in time, not in points,
+    so that gaps are not bridged. white is the pooled variance of the points within
+    a window; red is the variance of the window means in excess of white / n."""
+    if len(y) < 2 or not width > 0:
+        return numpy.nan, numpy.nan
+    if not _is_sorted(t):
+        order = numpy.argsort(t)
+        t, y = t[order], y[order]
+    y = y - numpy.mean(y)
+    first = numpy.arange(len(t))
+    last = numpy.searchsorted(t, t + width, side="left")
+    n = last - first
+    # Windows running into a gap or into a removed transit
+    full = n >= max(1, 0.5 * numpy.median(n))
+    first, last, n = first[full], last[full], n[full]
+    sums = numpy.concatenate(([0.0], numpy.cumsum(y)))
+    squares = numpy.concatenate(([0.0], numpy.cumsum(y * y)))
+    means = (sums[last] - sums[first]) / n
+    scatter = squares[last] - squares[first] - n * means**2
+    # At most the total variance, also if (almost) all windows have one point only
+    white = numpy.var(y, ddof=1)
+    if numpy.max(n) > 1:
+        white = min(max(numpy.sum(scatter), 0.0) / numpy.sum(n - 1), white)
+    red = max(numpy.mean(means**2) - white * numpy.mean(1 / n), 0.0)
+    return white, red
 
 
 def period_uncertainty(periods, power):
@@ -735,7 +678,6 @@ def snr_stats(
     T0,
     transit_times,
     transit_duration_in_days,
-    per_transit_count,
 ):
     """Return snr_per_transit and snr_pink_per_transit.
     `duration` is the transit duration in days (used for the out-of-transit mask)."""
@@ -745,14 +687,7 @@ def snr_stats(
     intransit = transit_mask(t, period, 2 * duration, T0)
     flux_ootr = y[~intransit]
 
-    # Window: mean number of points of the transits with data. Empty transits (in
-    # gaps between observing blocks) would shrink it and inflate the pink noise.
-    transits_with_data = max(numpy.count_nonzero(per_transit_count), 1)
-    window = int(numpy.sum(per_transit_count) / transits_with_data)
-    try:
-        pinknoise = pink_noise(flux_ootr, window)
-    except Exception:  # e.g. no in-transit points
-        pinknoise = numpy.nan
+    white, red = transit_noise(t[~intransit], flux_ootr, transit_duration_in_days)
 
     # Estimate SNR and pink SNR
     # Second run because now the out of transit points are known
@@ -771,7 +706,8 @@ def snr_stats(
 
         try:
             if intransit_points > 0 and not numpy.isnan(std):
-                snr_pink_per_transit[i] = (1 - mean_flux) / pinknoise
+                pink = numpy.sqrt(white / intransit_points + red)
+                snr_pink_per_transit[i] = (1 - mean_flux) / pink
                 std_binned = std / intransit_points**0.5
                 snr_per_transit[i] = (1 - mean_flux) / std_binned
             else:
