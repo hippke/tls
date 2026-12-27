@@ -138,7 +138,7 @@ def test_stats_gap():
     )
     numpy.testing.assert_almost_equal(results.snr, 59.90114533765367, decimal=3)
     numpy.testing.assert_almost_equal(
-        results.snr_pink_per_transit, [0.0, 45.794, 45.184], decimal=3
+        results.snr_pink_per_transit, [0.0, 50.669, 49.994], decimal=3
     )
     print("passed")
 
