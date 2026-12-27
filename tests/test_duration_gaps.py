@@ -44,3 +44,21 @@ def test_duration_independent_of_gaps(blocks):
     in_transit = phase[model < 1]
     width = (in_transit.max() - in_transit.min()) * results.period
     assert width == pytest.approx(T14_DAYS, rel=0.15)
+
+
+@pytest.mark.parametrize("second_block", [365, 1100])
+def test_snr_pink_independent_of_gaps(second_block):
+    """The noise is white, so the pink SNR of each transit must agree with its
+    white SNR, no matter how many transits fall into the gap."""
+    t, y = _box_lightcurve([(0, 27), (second_block, second_block + 27)])
+    results = transitleastsquares(t, y).power(
+        period_min=5.6,
+        period_max=5.75,
+        use_threads=1,
+        show_progress_bar=False,
+    )
+    assert results.empty_transit_count > 0.8 * results.transit_count
+    with_data = results.per_transit_count > 0
+    white = numpy.mean(results.snr_per_transit[with_data])
+    pink = numpy.mean(results.snr_pink_per_transit[with_data])
+    assert pink == pytest.approx(white, rel=0.15)

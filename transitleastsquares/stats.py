@@ -745,9 +745,13 @@ def snr_stats(
     intransit = transit_mask(t, period, 2 * duration, T0)
     flux_ootr = y[~intransit]
 
+    # Window: mean number of points of the transits with data. Empty transits (in
+    # gaps between observing blocks) would shrink it and inflate the pink noise.
+    transits_with_data = max(numpy.count_nonzero(per_transit_count), 1)
+    window = int(numpy.sum(per_transit_count) / transits_with_data)
     try:
-        pinknoise = pink_noise(flux_ootr, int(numpy.mean(per_transit_count)))
-    except Exception:  # e.g. no in-transit points -> int(nan)
+        pinknoise = pink_noise(flux_ootr, window)
+    except Exception:  # e.g. no in-transit points
         pinknoise = numpy.nan
 
     # Estimate SNR and pink SNR
