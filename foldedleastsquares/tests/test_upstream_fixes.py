@@ -107,3 +107,11 @@ def test_duration_comes_from_highest_power_period(monkeypatch):
         period_grid=periods, oversampling_factor=1, use_threads=1, show_progress_bar=False
     )
     assert captured["best_row"] == 2
+
+
+def test_two_close_periods_are_not_a_missing_fit():
+    t, y, _ = light_curve([1500], 5.3)
+    results = transitleastsquares(t, y).power(
+        period_grid=np.array([5.3, 5.3 + 1e-9]), use_threads=1, show_progress_bar=False
+    )
+    assert results.period == pytest.approx(5.3)
