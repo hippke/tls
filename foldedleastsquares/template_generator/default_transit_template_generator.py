@@ -284,7 +284,8 @@ class DefaultTransitTemplateGenerator(TransitTemplateGenerator):
 
             # Odd even mismatch in standard deviations
             odd_even_difference = abs(depth_mean_odd - depth_mean_even)
-            odd_even_std_sum = depth_mean_odd_std + depth_mean_even_std
+            # independent samples: their uncertainties add in quadrature
+            odd_even_std_sum = numpy.hypot(depth_mean_odd_std, depth_mean_even_std)
             odd_even_mismatch = odd_even_difference / odd_even_std_sum
 
             transit_count = len(transit_times)

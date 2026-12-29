@@ -29,6 +29,7 @@ versions since 1.0.23 are in the commit history. What this section records start
 :Fixed: ``TransitTemplateGenerator.period_grid`` now preserves ``period_min``, ``period_max``, ``oversampling_factor``, and ``n_transits_min`` when retrying with solar density on grids shorter than 100 periods, instead of silently dropping the user's period limits (raises ``ValueError`` if the grid is still empty).
 :Fixed: Duration template and reported ``SDE`` are now taken from the period with the highest corrected ``power`` rather than ``argmin(chi2)`` or the pre-correction peak (ported from TLS 2.0 and aligned with ``power_neighbour_correction``).
 :Fixed: Unfitted searches are now detected from ``all(test_statistic_depths == 0)`` rather than ``max(chi2) == min(chi2)``, so a short grid of closely spaced periods with equal chi2 is no longer treated as a missing fit (ported from TLS 2.0).
+:Fixed: ``odd_even_mismatch`` now combines the odd and even depth uncertainties in quadrature (``numpy.hypot``) instead of adding them linearly, so the reported value is in standard deviations as documented (ported from TLS 2.4.1).
 
 
 Version 1.0.23 (12 March 2019)

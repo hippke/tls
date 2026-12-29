@@ -115,3 +115,12 @@ def test_two_close_periods_are_not_a_missing_fit():
         period_grid=np.array([5.3, 5.3 + 1e-9]), use_threads=1, show_progress_bar=False
     )
     assert results.period == pytest.approx(5.3)
+
+
+def test_odd_even_mismatch_in_quadrature():
+    t, y, _ = light_curve([1500], 5.3)
+    r = search(t, y, 5.3)
+    expected = abs(r.depth_mean_odd[0] - r.depth_mean_even[0]) / np.hypot(
+        r.depth_mean_odd[1], r.depth_mean_even[1]
+    )
+    assert r.odd_even_mismatch == pytest.approx(expected)
