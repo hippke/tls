@@ -32,7 +32,7 @@ Parameters used for the period search grid and the transit duration search grid.
 - `M_star`: *(float, default: 1.0)* Stellar mass (in units of solar masses).
 - `M_star_min`: *(float, default: 0.1)* Minimum stellar mass to be considered (in units of solar masses)
 - `M_star_max`: *(float, default: 1.0)* Maximum stellar mass to be considered (in units of solar masses)
-- `period_min`: *(float)* Minimum trial period (in units of days). If none is given, the limit is derived from the Roche limit, assumed at a semi-major axis of $3 R_\star$ (a low-density planet around a solar-type star, 0.6 d for the Sun). A given `period_min` can only raise this limit, not lower it. For stars of a very different density, see the [note on the Roche limit](Python-interface.md#period-grid-roche)
+- `period_min`: *(float)* Minimum trial period (in units of days). If none is given, the limit is derived from the Roche limit, assumed at a semi-major axis of $3 R_\star$ (a low-density planet around a solar-type star, 0.6 d for the Sun). A given `period_min` below this limit is honored (with a warning), e.g. to search for ultra-short periods. For stars of a very different density, see the [note on the Roche limit](Python-interface.md#period-grid-roche)
 - `period_max`: *(float)* Maximum trial period (in units of days). Default: Half the duration of the time series
 - `period_grid`: *(array)* Trial periods (in units of days), used instead of the default period grid. See [Custom period grid](Python-interface.md#custom-period-grid)
 - `n_transits_min`: *(int, default: 2)* Minimum number of transits required. Overrules `period_max=time_span/n_transits_min`
@@ -193,7 +193,7 @@ $$f_{\rm max}=\frac{1}{2 \pi} \sqrt{\frac{GM}{(3R)^3}}; f_{\rm min}=2/S$$
 >
 > The orbital period at a given semi-major axis follows from Kepler's third law, $P = 2\pi \sqrt{a^3/(GM_\star)}$, with $a = \max\left[2.44 R_\star (\rho_\star/\rho_p)^{1/3},\, R_\star\right]$ for a fluid body or $a = R_\star (2 \rho_\star/\rho_p)^{1/3}$ for a rigid body. Choose the $\rho_p$ that is plausible for your target population.
 >
-> `period_min` is applied after the grid has been generated, so it can only *raise* the lower limit, which is the right tool for dense stars (set it to the Roche period). It cannot extend the search below the default minimum, so for low-density stars the searched range cannot be extended to shorter periods with `period_min`. Give the trial periods with [`period_grid`](Python-interface.md#custom-period-grid) instead (possible down to the default minimum for the Sun, 0.6 d). The default minimum is set by `M_star` and `R_star` alone, through $f_{\rm max} \propto \sqrt{M_\star / R_\star^3}$, and these also set the period sampling, so they should not be changed just to move the lower limit.
+> A `period_min` above the default minimum raises the lower limit, which is the right tool for dense stars (set it to the Roche period). Since TLS 2.5.1, a `period_min` below the default minimum is honored (with a warning): the grid is continued to shorter periods with the same sampling, which is the tool for low-density stars and ultra-short periods. Alternatively, give the trial periods with [`period_grid`](Python-interface.md#custom-period-grid). The default minimum is set by `M_star` and `R_star` alone, through $f_{\rm max} \propto \sqrt{M_\star / R_\star^3}$, and these also set the period sampling, so they should not be changed just to move the lower limit.
 
 #### `period_grid(parameters)`
 

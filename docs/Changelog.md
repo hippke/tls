@@ -8,6 +8,10 @@ The versioning scheme is: major.minor.revision
 - **minor:** Will be increased when adding functionality in a backwards-compatible manner. Will be documented in this changelog.
 - **revision:** Will be increased for backwards-compatible bug fixes and very minor added functionality. Will not always be documented in this changelog.
 
+## Version 2.5.1 (29 December 2026)
+
+- **Changed:** A `period_min` below the Roche limit of the default period grid ($a = 3 R_\star$, 0.6 d for the Sun) is now honored, with a warning: the grid continues to shorter periods with the same sampling. Before, such a `period_min` was silently ignored, and the search started at the Roche limit (e.g. at 1.49 d instead of 0.5 d for a 2 $R_\odot$ star). Results without `period_min`, or with a `period_min` above the Roche limit, are unchanged.
+
 ## Version 2.5.0 (29 December 2026)
 
 - **Added:** `power(period_grid=periods)` searches the given trial periods (an array in units of days, in any order) instead of the default grid, with all backends; `gp.search` has the same parameter. `period_min` and `period_max` are then ignored (with a warning); `oversampling_factor` only sets the width of the running median of the SDE spectrum. Periods longer than time span / `n_transits_min` are ignored with a warning; periods shorter than the Roche limit of the default grid are searched as given (with a warning), e.g. for ultra-short-period planets. The `gpu` extra now requires `numpy<2.5` (numba-cuda uses `numpy.row_stack`, which numpy 2.5 removed). See [Custom period grid](Python-interface.md#custom-period-grid).

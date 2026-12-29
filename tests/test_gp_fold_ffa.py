@@ -72,7 +72,7 @@ def _inputs(seed, M=20000, J=10, NP=None, signal=None):
             a[off[j] + np.nonzero(hit)[0]] += amp * b[off[j] + np.nonzero(hit)[0]] / (1 + abs(j - j0))
     ab = np.column_stack([a, b])
     if NP is None:
-        periods = np.sort(period_grid(1.0, 1.0, M * delta, 0.3, 60.0, oversampling_factor=3))
+        periods = np.sort(period_grid(1.0, 1.0, M * delta, 0, 60.0, oversampling_factor=3))
     else:
         periods = np.exp(np.linspace(np.log(0.3), np.log(60.0), NP))
     NP = len(periods)

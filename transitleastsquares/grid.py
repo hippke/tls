@@ -160,6 +160,15 @@ def period_grid(
     # boundary conditions
     f_min = n_transits_min / time_span
     f_max = 1.0 / (2 * pi) * sqrt(tls_constants.G * M_star / (3 * R_star) ** 3)
+    # An explicit period_min below the Roche limit (a = 3 R_star) is honored:
+    # the grid continues to shorter periods, e.g. for ultra-short periods
+    if period_min > 0 and period_min * tls_constants.SECONDS_PER_DAY * f_max < 1:
+        warnings.warn(
+            f"period_min={period_min:.5g} days is shorter than the Roche limit "
+            f"of the period grid ({1 / f_max / tls_constants.SECONDS_PER_DAY:.5g} "
+            "days, a = 3 R_star); periods down to period_min are searched"
+        )
+        f_max = 1.0 / (period_min * tls_constants.SECONDS_PER_DAY)
 
     # optimal frequency sampling, Equations (5), (6), (7)
     A = (
