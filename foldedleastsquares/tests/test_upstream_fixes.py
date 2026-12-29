@@ -30,3 +30,11 @@ def test_duration_and_snr_with_long_gaps(starts):
     expected = (1 - y[in_transit].mean()) / y[~in_transit].std() * in_transit.sum() ** 0.5
     assert results.duration == pytest.approx(4 / 24, rel=0.15)
     assert results.snr == pytest.approx(expected, rel=0.1)
+
+
+def test_snr_mask_excludes_deep_transits():
+    period = 10.0
+    t, y, in_transit = light_curve([1500, 1528], period, duration=4 / 24, depth=1e-2, noise=5e-4)
+    results = search(t, y, period)
+    expected = (1 - y[in_transit].mean()) / y[~in_transit].std() * in_transit.sum() ** 0.5
+    assert results.snr == pytest.approx(expected, rel=0.1)

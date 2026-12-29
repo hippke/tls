@@ -25,6 +25,7 @@ versions since 1.0.23 are in the commit history. What this section records start
 :Fixed: ``release.sh`` checks the built package with the Python 3.11 of the tests instead of the base Python of conda, for which the pinned ``numpy`` has no binary.
 :Added: ``tools/verify_package.sh`` (builds the wheel, installs it in a clean environment, runs a search with it) and ``tools/verify_release.sh VERSION`` (the same from PyPI in a clean container).
 :Fixed: Transit duration and folded model are no longer scaled by ``calculate_fill_factor``, fixing duration underestimation (up to 2x) and SNR/depth bias on light curves with multi-year gaps (ported from ``hippke/tls#83``).
+:Fixed: Out-of-transit SNR mask now uses ``2 * transit_duration_in_days`` instead of the fractional ``duration``, preventing in-transit flux from inflating the noise estimate on deep transits (ported from TLS 2.0).
 
 
 Version 1.0.23 (12 March 2019)

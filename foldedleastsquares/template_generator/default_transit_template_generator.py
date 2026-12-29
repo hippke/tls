@@ -242,14 +242,14 @@ class DefaultTransitTemplateGenerator(TransitTemplateGenerator):
                 t=transitleastsquares.t,
                 y=transitleastsquares.y,
                 period=period,
-                duration=duration,
+                duration=transit_duration_in_days,
                 T0=T0,
                 transit_times=transit_times,
                 transit_duration_in_days=transit_duration_in_days,
                 per_transit_count=per_transit_count,
-                intransit=self.transit_mask(transitleastsquares.t, period, 2 * duration, T0)
+                intransit=self.transit_mask(transitleastsquares.t, period, 2 * transit_duration_in_days, T0)
             )
-            intransit = self.transit_mask(transitleastsquares.t, period, 2 * duration, T0)
+            intransit = self.transit_mask(transitleastsquares.t, period, 2 * transit_duration_in_days, T0)
             flux_ootr = transitleastsquares.y[~intransit]
             depth_mean = numpy.mean(all_flux_intransit)
             depth_mean_std = numpy.std(all_flux_intransit) / numpy.sum(
