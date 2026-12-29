@@ -8,9 +8,10 @@ The versioning scheme is: major.minor.revision
 - **minor:** Will be increased when adding functionality in a backwards-compatible manner. Will be documented in this changelog.
 - **revision:** Will be increased for backwards-compatible bug fixes and very minor added functionality. Will not always be documented in this changelog.
 
-## Unreleased
+## Version 2.5.0 (29 December 2026)
 
 - **Added:** `power(period_grid=periods)` searches the given trial periods (an array in units of days, in any order) instead of the default grid, with all backends; `gp.search` has the same parameter. `period_min` and `period_max` are then ignored (with a warning); `oversampling_factor` only sets the width of the running median of the SDE spectrum. Periods outside of the range that the default grid can cover (Roche limit to time span / `n_transits_min`) are ignored with a warning. See [Custom period grid](Python-interface.md#custom-period-grid).
+- **Changed:** Nothing without `period_grid`: all results are identical to those of TLS 2.4.1.
 
 ## Version 2.4.1 (29 December 2026)
 
