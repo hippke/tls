@@ -147,13 +147,21 @@ class TransitTemplateGenerator(ABC):
             warnings.warn(text)
 
         if number_of_periods < tls_constants.MINIMUM_PERIOD_GRID_SIZE:
+            short_span = time_span < 5 * tls_constants.SECONDS_PER_DAY
             if time_span < 5 * tls_constants.SECONDS_PER_DAY:
                 time_span = 5 * tls_constants.SECONDS_PER_DAY
             warnings.warn(
                 "period_grid defaults to R_star=1 and M_star=1 as given density yielded grid with too few values"
             )
+            # keep the limits of the user; without retry if the grid of a Sun-like star is short too
+            sun_like = R_star == tls_constants.R_sun and M_star == tls_constants.M_sun and not short_span
+            if sun_like and number_of_periods > 0:
+                return periods[selected_index]
+            if sun_like:
+                raise ValueError("Empty period grid: check period_min, period_max and n_transits_min")
             return self.period_grid(
-                R_star=1, M_star=1, time_span=time_span / tls_constants.SECONDS_PER_DAY
+                R_star=1, M_star=1, time_span=time_span / tls_constants.SECONDS_PER_DAY, period_min=period_min,
+                period_max=period_max, oversampling_factor=oversampling_factor, n_transits_min=n_transits_min
             )
         else:
             return periods[selected_index]  # periods in [days]

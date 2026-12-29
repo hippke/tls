@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from foldedleastsquares import transitleastsquares
+from foldedleastsquares import DefaultTransitTemplateGenerator, transitleastsquares
 
 pytestmark = pytest.mark.integration
 
@@ -38,3 +38,17 @@ def test_snr_mask_excludes_deep_transits():
     results = search(t, y, period)
     expected = (1 - y[in_transit].mean()) / y[~in_transit].std() * in_transit.sum() ** 0.5
     assert results.snr == pytest.approx(expected, rel=0.1)
+
+
+def test_short_grid_keeps_the_limits():
+    grid = DefaultTransitTemplateGenerator().period_grid(
+        0.3, 0.3, 27, period_min=3.3, period_max=3.4, n_transits_min=2
+    )
+    assert grid.min() > 3.3 and grid.max() <= 3.4
+
+
+def test_empty_period_grid_raises():
+    with pytest.raises(ValueError, match="Empty period grid"):
+        DefaultTransitTemplateGenerator().period_grid(
+            1.0, 1.0, 27, period_min=20.0, period_max=21.0, n_transits_min=2
+        )

@@ -204,7 +204,7 @@ returns a period grid with 48257 values:
 
 
 .. note::
-    To avoid generating an infinitely large period_grid, parameters are auto-enforced to the ranges ``0.1 < R_star < 10000`` and ``0.01 < M_star < 1000``. Some combinations of mostly implausible values, such as ``R_star=1`` with ``M_star=5`` yield empty period grids. If the grid size is less than 100 values, the function returns the default grid ``R_star=M_star=1``. Very short time series (less than a few days of duration) default to a grid size with a span of 5 days.
+    To avoid generating an infinitely large period_grid, parameters are auto-enforced to the ranges ``0.1 < R_star < 10000`` and ``0.01 < M_star < 1000``. Some combinations of mostly implausible values, such as ``R_star=1`` with ``M_star=5`` yield empty period grids. If the grid size is less than 100 values, the function retries with ``R_star=M_star=1`` while preserving ``period_min``, ``period_max``, ``oversampling_factor``, and ``n_transits_min`` (and raises ``ValueError`` if the resulting grid is still empty). Very short time series (less than a few days of duration) default to a grid size with a span of 5 days.
 
 
 

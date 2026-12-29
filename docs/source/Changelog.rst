@@ -26,6 +26,7 @@ versions since 1.0.23 are in the commit history. What this section records start
 :Added: ``tools/verify_package.sh`` (builds the wheel, installs it in a clean environment, runs a search with it) and ``tools/verify_release.sh VERSION`` (the same from PyPI in a clean container).
 :Fixed: Transit duration and folded model are no longer scaled by ``calculate_fill_factor``, fixing duration underestimation (up to 2x) and SNR/depth bias on light curves with multi-year gaps (ported from ``hippke/tls#83``).
 :Fixed: Out-of-transit SNR mask now uses ``2 * transit_duration_in_days`` instead of the fractional ``duration``, preventing in-transit flux from inflating the noise estimate on deep transits (ported from TLS 2.0).
+:Fixed: ``TransitTemplateGenerator.period_grid`` now preserves ``period_min``, ``period_max``, ``oversampling_factor``, and ``n_transits_min`` when retrying with solar density on grids shorter than 100 periods, instead of silently dropping the user's period limits (raises ``ValueError`` if the grid is still empty).
 
 
 Version 1.0.23 (12 March 2019)
