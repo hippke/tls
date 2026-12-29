@@ -156,7 +156,7 @@ def test_ignored_parameters():
     ([0.0, 1.0], "positive"),
     ([-1.0, 1.0], "positive"),
     (["a", "b"], "could not convert"),
-    ([0.01, 500.0], "Empty period grid"),
+    ([500.0, 600.0], "Empty period grid"),
 ])
 def test_invalid(bad, message):
     with pytest.raises(ValueError, match=message):
@@ -164,16 +164,40 @@ def test_invalid(bad, message):
 
 
 def test_range():
-    """Periods that no default grid can contain are ignored, with a warning."""
+    """Periods longer than the default grid can reach are ignored, periods
+    shorter than its Roche limit are kept (both with a warning)."""
     grid = numpy.array([0.1, 0.5, 0.7, 5, 13.4, 13.6, 26])
-    with pytest.warns(UserWarning, match="ignoring 4 of 7 periods"):
+    with pytest.warns(UserWarning) as record:
         r = custom_period_grid(grid, 1, 1, 27)
-    numpy.testing.assert_array_equal(r, [0.7, 5, 13.4])
-    with pytest.warns(UserWarning, match="ignoring 2 of 7 periods"):
+    messages = " ".join(str(w.message) for w in record)
+    assert "ignoring 2 of 7 periods longer" in messages
+    assert "2 of 5 periods are shorter" in messages
+    numpy.testing.assert_array_equal(r, [0.1, 0.5, 0.7, 5, 13.4])
+    with pytest.warns(UserWarning, match="2 of 7 periods are shorter"):
         r = custom_period_grid(grid, 1, 1, 27, n_transits_min=1)
-    numpy.testing.assert_array_equal(r, [0.7, 5, 13.4, 13.6, 26])
-    with pytest.warns(UserWarning, match="ignoring 1 of 7 periods"):  # M dwarf
+    numpy.testing.assert_array_equal(r, grid)
+    with pytest.warns(UserWarning, match="1 of 7 periods are shorter"):  # M dwarf
         custom_period_grid(grid, 0.3, 0.3, 27, n_transits_min=1)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        r = custom_period_grid([0.7, 5, 13.4], 1, 1, 27)  # inside: no warning
+    numpy.testing.assert_array_equal(r, [0.7, 5, 13.4])
+
+
+def test_ultra_short_period_search():
+    """An ultra-short-period planet below the Roche limit of the default grid
+    is found with a custom grid."""
+    numpy.random.seed(7)
+    t = numpy.arange(0, 20, 2 / 60 / 24)
+    P, dur = 0.35, 0.03
+    phase = ((t - 0.1) / P + 0.5) % 1 - 0.5
+    y = numpy.random.normal(1, 2e-4, t.size)
+    y[numpy.abs(phase * P) < dur / 2] -= 1e-3
+    grid = numpy.linspace(0.3, 0.45, 3000)
+    with pytest.warns(UserWarning, match="shorter than"):
+        r = transitleastsquares(t, y, verbose=False).power(
+            period_grid=grid, use_threads=4, show_progress_bar=False)
+    assert abs(r.period - P) < 0.002
 
 
 @pytest.mark.parametrize("R_star, M_star", [(1, 1), (0.3, 0.3), (0.13, 0.1), (3, 1.5), (11, 1.2), (0.001, 1)])

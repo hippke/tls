@@ -10,7 +10,7 @@ The versioning scheme is: major.minor.revision
 
 ## Version 2.5.0 (29 December 2026)
 
-- **Added:** `power(period_grid=periods)` searches the given trial periods (an array in units of days, in any order) instead of the default grid, with all backends; `gp.search` has the same parameter. `period_min` and `period_max` are then ignored (with a warning); `oversampling_factor` only sets the width of the running median of the SDE spectrum. Periods outside of the range that the default grid can cover (Roche limit to time span / `n_transits_min`) are ignored with a warning. See [Custom period grid](Python-interface.md#custom-period-grid).
+- **Added:** `power(period_grid=periods)` searches the given trial periods (an array in units of days, in any order) instead of the default grid, with all backends; `gp.search` has the same parameter. `period_min` and `period_max` are then ignored (with a warning); `oversampling_factor` only sets the width of the running median of the SDE spectrum. Periods longer than time span / `n_transits_min` are ignored with a warning; periods shorter than the Roche limit of the default grid are searched as given (with a warning), e.g. for ultra-short-period planets. The `gpu` extra now requires `numpy<2.5` (numba-cuda uses `numpy.row_stack`, which numpy 2.5 removed). See [Custom period grid](Python-interface.md#custom-period-grid).
 - **Changed:** Nothing without `period_grid`: all results are identical to those of TLS 2.4.1.
 
 ## Version 2.4.1 (29 December 2026)

@@ -99,7 +99,7 @@ The `power` spectrum (the "SDE-ogram") is obtained from the raw spectrum by subt
 - The periods are a 1-dimensional array (or list) in units of days, finite and positive (else a `ValueError` is raised), in any order. Duplicates are removed with a warning. `results.periods` and all spectra are in ascending order of the period, as always.
 - `period_min` and `period_max` are ignored (with a warning).
 - `oversampling_factor` has no effect on the trial periods, but it still sets the width of the running median that is subtracted from the power spectrum: `oversampling_factor * 30` grid points. Give the value with which the grid was made. With the grid, the `oversampling_factor` and the other parameters of a default run, the results are identical to that run.
-- Periods outside of the range that the default grid can cover are ignored with a warning, or with a `ValueError` if none is left: shorter than the [Roche limit](Python-interface.md#period-grid-roche) of the star (`R_star`, `M_star`) and of the Sun (0.6 d), or longer than the time span (at least 5 days) divided by `n_transits_min`. Use `n_transits_min=1` for periods up to the time span.
+- Periods longer than the time span (at least 5 days) divided by `n_transits_min` are ignored with a warning, or with a `ValueError` if none is left. Use `n_transits_min=1` for periods up to the time span. Periods shorter than the [Roche limit](Python-interface.md#period-grid-roche) of the default grid (0.6 d for the Sun) are searched as given, with a warning, e.g. for ultra-short-period planets.
 - The trial durations are derived from the shortest and the longest period and the stellar limits, as for the default grid.
 - All backends accept the grid, as does [`gp.search`](GP-search.md).
 

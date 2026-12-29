@@ -23,7 +23,7 @@ classifiers = [
 
 [project.optional-dependencies]
 catalog = ["astroquery>=0.3.9"]
-gpu = ["numba-cuda[cu13]"]
+gpu = ["numba-cuda[cu13]", "numpy<2.5"]
 test = ["pytest", "scipy", "batman-package"]
 
 [project.urls]

@@ -273,22 +273,30 @@ def custom_period_grid(
     n_transits_min=tls_constants.N_TRANSITS_MIN,
 ):
     """The period grid (days) for user-supplied trial periods: sorted_periods(),
-    limited to the range that the default grid can cover (as for period_min and
-    period_max, but with a warning)."""
+    without periods longer than the default grid can reach (time span /
+    n_transits_min, at least 5 days), with a warning. Periods shorter than the
+    Roche limit of the default grid are kept as given (e.g. for ultra-short
+    periods), with a warning."""
     unique = sorted_periods(periods)
     lower, upper = _searchable_range(
         R_star, M_star, time_span, oversampling_factor, n_transits_min
     )
-    selected = unique[(unique >= lower) & (unique <= upper)]
+    selected = unique[unique <= upper]
     if len(selected) == 0:
         raise ValueError(
-            f"Empty period grid: no period of period_grid is within {lower:.5g} to "
-            f"{upper:.5g} days (Roche limit to time span / n_transits_min)."
+            f"Empty period grid: no period of period_grid is shorter than "
+            f"{upper:.5g} days (time span / n_transits_min)."
         )
     if len(selected) < len(unique):
         warnings.warn(
             f"period_grid: ignoring {len(unique) - len(selected)} of {len(unique)} "
-            f"periods outside of {lower:.5g} to {upper:.5g} days "
-            "(Roche limit to time span / n_transits_min)"
+            f"periods longer than {upper:.5g} days (time span / n_transits_min)"
+        )
+    n_short = int(numpy.sum(selected < lower))
+    if n_short:
+        warnings.warn(
+            f"period_grid: {n_short} of {len(selected)} periods are shorter than "
+            f"{lower:.5g} days (Roche limit of the default grid); they are searched "
+            "as given"
         )
     return selected
