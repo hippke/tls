@@ -377,9 +377,10 @@ class transitleastsquares:
             t, y, transit_times, transit_duration_in_days
         )
 
-        # Odd even mismatch in standard deviations
-        odd_even_mismatch = abs(depth_mean_odd - depth_mean_even) / (
-            depth_mean_odd_std + depth_mean_even_std
+        # Odd even mismatch in standard deviations: the odd and even transits
+        # are independent samples, so their uncertainties add in quadrature
+        odd_even_mismatch = abs(depth_mean_odd - depth_mean_even) / numpy.hypot(
+            depth_mean_odd_std, depth_mean_even_std
         )
 
         transit_count = len(transit_times)

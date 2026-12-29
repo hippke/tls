@@ -8,6 +8,10 @@ The versioning scheme is: major.minor.revision
 - **minor:** Will be increased when adding functionality in a backwards-compatible manner. Will be documented in this changelog.
 - **revision:** Will be increased for backwards-compatible bug fixes and very minor added functionality. Will not always be documented in this changelog.
 
+## Unreleased
+
+- **Fixed:** `odd_even_mismatch` added the uncertainties of the mean depths of the odd and the even transits linearly. The two means come from different transits, so their uncertainties add in quadrature: $|d_{\rm odd} - d_{\rm even}| / \sqrt{\sigma_{\rm odd}^2 + \sigma_{\rm even}^2}$, the significance in standard deviations as documented. **The values are larger than before**, by up to a factor of $\sqrt{2}$ (for equal uncertainties of the odd and even depths, the usual case); thresholds on `odd_even_mismatch` need to be revised (for equal uncertainties, a value of 3 of earlier versions is now 4.2).
+
 ## Version 2.4.0 (27 December 2026)
 
 - **Fixed:** `snr_pink_per_transit` hardly included red noise: the noise was estimated from the scatter of the points within windows of a transit duration, so that noise correlated over longer times dropped out. It is now $\sqrt{\sigma_w^2/n + \sigma_r^2}$ ([Pont et al. 2006](https://ui.adsabs.harvard.edu/#abs/2006MNRAS.373..231P/abstract)), with the white noise $\sigma_w$ and the red noise $\sigma_r$ from the out-of-transit data and $n$ the number of points of each transit. In simulations of white and red noise the estimate agrees with the true noise to 10 % (before: up to about 10 times too small). **The values change for all light curves**, and are much lower for those with red noise; thresholds on `snr_pink_per_transit` need to be revised. For white noise it now agrees with `snr_per_transit` also for few points per transit, where it was too high.

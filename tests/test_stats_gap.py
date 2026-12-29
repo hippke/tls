@@ -74,7 +74,7 @@ def test_stats_gap():
     numpy.testing.assert_almost_equal(results.duration, 0.42825738670815655, decimal=5)
     numpy.testing.assert_almost_equal(results.SDE, 4.243572802600693, decimal=3)
     numpy.testing.assert_almost_equal(
-        results.odd_even_mismatch, 0.15059221218811772, decimal=3
+        results.odd_even_mismatch, 0.2039145383379689, decimal=3
     )
     numpy.testing.assert_almost_equal(results.rp_rs, 0.009114758081257387, decimal=3)
 
@@ -122,7 +122,7 @@ def test_stats_gap():
         decimal=3,
     )
     numpy.testing.assert_almost_equal(
-        results.odd_even_mismatch, 0.15059221218811772, decimal=3
+        results.odd_even_mismatch, 0.2039145383379689, decimal=3
     )
     numpy.testing.assert_almost_equal(results.transit_count, 3, decimal=3)
     numpy.testing.assert_almost_equal(results.distinct_transit_count, 2, decimal=3)
