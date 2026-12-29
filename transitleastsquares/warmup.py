@@ -9,6 +9,9 @@ the worker processes forked afterwards inherit it instead of each loading or
 compiling it themselves.
 """
 
+import contextlib
+import os
+import tempfile
 import time
 import warnings
 
@@ -45,6 +48,55 @@ def _kernel_cached():
         return True
 
 
+@contextlib.contextmanager
+def _compile_lock():
+    """Exclusive inter-process lock while compiling or loading the kernels.
+
+    numba writes its on-disk cache without coordination between processes.
+    Several processes compiling on a cold cache at the same time (e.g. a pool
+    of searches started at once) can leave an inconsistent cache, after which
+    the cached code crashes. With the lock, the first process compiles and the
+    others wait and then load its cache. Best effort: without fcntl (Windows)
+    or a writable lock file, it does nothing."""
+    try:
+        import fcntl
+    except ImportError:
+        yield
+        return
+    fh = None
+    for directory in (_cache_dir(), tempfile.gettempdir()):
+        if directory is None:
+            continue
+        try:
+            fh = open(os.path.join(directory, "transitleastsquares-compile.lock"), "a")
+            break
+        except OSError:
+            continue
+    if fh is None:
+        yield
+        return
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        yield
+    finally:
+        try:
+            fcntl.flock(fh, fcntl.LOCK_UN)
+        finally:
+            fh.close()
+
+
+def _cache_dir():
+    """numba's cache directory of the TLS kernels (best effort)."""
+    try:
+        from transitleastsquares.core_fused import search_period_fused
+
+        path = search_period_fused._cache._cache_path
+        os.makedirs(path, exist_ok=True)
+        return path
+    except Exception:
+        return None
+
+
 def ensure_compiled(backend=None, verbose=True):
     """Compile (cold cache) or load (warm cache) the kernels of `backend` in
     this process, once. Prints FIRST_RUN_MESSAGE on a cold cache if verbose."""
@@ -54,6 +106,11 @@ def ensure_compiled(backend=None, verbose=True):
     if key in _DONE:
         return
     _DONE.add(key)  # also guards against recursion through power() below
+    with _compile_lock():
+        _compile(backend, verbose)
+
+
+def _compile(backend, verbose):
     cold = not _kernel_cached()
     if cold and verbose:
         print(FIRST_RUN_MESSAGE, flush=True)

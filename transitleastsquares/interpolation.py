@@ -3,6 +3,7 @@
 from math import floor
 
 import numba
+import numpy
 
 
 @numba.jit(nopython=True, cache=True)
@@ -32,28 +33,33 @@ def lerp(y, theta):
     return (1 - theta) * y[..., 0] + theta * y[..., 1]
 
 
+@numba.jit(nopython=True, cache=True)
+def _interp_linear(x_new, x, y):
+    """Linear interpolation of y(x) at x_new (x ascending), extrapolating
+    linearly from the first/last interval like the original gufunc."""
+    y_new = numpy.empty(x_new.shape[0])
+    for j in range(x_new.shape[0]):
+        i = interpolation_search(x, x_new[j])
+        t = (x_new[j] - x[i]) / (x[i + 1] - x[i])
+        y_new[j] = (1 - t) * y[i] + t * y[i + 1]
+    return y_new
+
+
 class interp1d:
-    """
-    Adapted from:
-    Fast multithreaded linear interpolation, 1D and 2D - Ver. 3.4
-    This versione: 15/06/2018
-    @author: Marco Maffezzoli, Universita Bocconi
-    http://didattica.unibocconi.it/mypage/upload/49183_20180615_035144_INTERPOLATION.PY
+    """Linear interpolation from x to x_new, as interp1d(x_new, x)(y).
+
+    Originally adapted from "Fast multithreaded linear interpolation" (Marco
+    Maffezzoli, 2018) with numba gufuncs. Since TLS 2.5.2 it is a plain numba
+    function: gufuncs with a signature are compiled (and written to numba's
+    cache) at import time, so that processes importing TLS at the same time on
+    a cold cache could corrupt the cache, and then crash.
     """
 
     def __init__(self, x_new, x):
-        (self._index, self._theta) = self._locate(x_new, x)
-
-    @staticmethod
-    @numba.guvectorize("(i8[:],f8[:],f8[:],f8[:])", "(m),(m),(n)->(m)", cache=True)
-    def _linear(index, theta, y, y_new):
-        for j, (i, t) in enumerate(zip(index, theta)):
-            y_new[j] = lerp(y[i : i + 2], t)
+        self._x_new = numpy.ascontiguousarray(x_new, dtype=numpy.float64)
+        self._x = numpy.ascontiguousarray(x, dtype=numpy.float64)
 
     def __call__(self, y):
-        return self._linear(self._index, self._theta, y)
-
-    @numba.guvectorize("(f8[:],f8[:],i8[:],f8[:])", "(),(n)->(),()", cache=True)
-    def _locate(x_new, x, index, theta):
-        index[0] = i = interpolation_search(x, x_new[0])
-        theta[0] = (x_new[0] - x[i]) / (x[i + 1] - x[i])
+        return _interp_linear(
+            self._x_new, self._x, numpy.ascontiguousarray(y, dtype=numpy.float64)
+        )

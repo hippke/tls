@@ -8,6 +8,12 @@ The versioning scheme is: major.minor.revision
 - **minor:** Will be increased when adding functionality in a backwards-compatible manner. Will be documented in this changelog.
 - **revision:** Will be increased for backwards-compatible bug fixes and very minor added functionality. Will not always be documented in this changelog.
 
+## Version 2.5.2 (29 December 2026)
+
+- **Fixed:** Several processes starting TLS at the same time on an empty numba cache (e.g. after an installation or update, with a pool of searches) could corrupt the cache, after which every search crashed (segmentation fault) until the cache was deleted. The cause were the two interpolation kernels (numba gufuncs), which were compiled and written to the cache at import time in every process; they are now ordinary numba functions (results bit for bit identical). In addition, the first compilation of the kernels now holds an inter-process file lock, so that one process compiles while the others wait and then load its cache.
+- **Added:** A warning if a custom `period_grid` is more than 2 times coarser than the default grid. Between neighbouring trial periods, the transits then drift apart by more than the default third of a transit duration over the time span, which smears the transit in the fold (too long duration, too small depth). This matters mostly for long time spans, e.g. sectors years apart. See [Custom period grid](Python-interface.md#custom-period-grid).
+- **Changed:** Nothing else; results are identical to those of TLS 2.5.1.
+
 ## Version 2.5.1 (29 December 2026)
 
 - **Changed:** A `period_min` below the Roche limit of the default period grid ($a = 3 R_\star$, 0.6 d for the Sun) is now honored, with a warning: the grid continues to shorter periods with the same sampling. Before, such a `period_min` was silently ignored, and the search started at the Roche limit (e.g. at 1.49 d instead of 0.5 d for a 2 $R_\odot$ star). Results without `period_min`, or with a `period_min` above the Roche limit, are unchanged.

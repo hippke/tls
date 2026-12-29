@@ -308,4 +308,47 @@ def custom_period_grid(
             f"{lower:.5g} days (Roche limit of the default grid); they are searched "
             "as given"
         )
+    _warn_if_coarse(selected, R_star, M_star, time_span, oversampling_factor)
     return selected
+
+
+def _warn_if_coarse(periods, R_star, M_star, time_span, oversampling_factor):
+    """Warn if neighbouring trial periods are much farther apart than in the
+    default grid (Ofir 2014). The transits then drift apart over the time span
+    between the trial periods, so that the best one smears the transit in the
+    fold: too long a duration and too small a depth, mostly for long time
+    spans (e.g. sectors years apart). Only for scans (at least 10 periods),
+    not for a few hand-picked periods."""
+    if len(periods) < 10 or time_span <= 0:
+        return
+    R = min(max(R_star, 0.01), 10000) * tls_constants.R_sun
+    M = min(max(M_star, 0.01), 1000) * tls_constants.M_sun
+    span = time_span * tls_constants.SECONDS_PER_DAY
+    # default grid: uniform in f^(1/3) with this step (period_grid, Eq. 7);
+    # not finer than for the Sun, as the fallback grid of period_grid
+    density_term = max(
+        R / M ** (1.0 / 3), tls_constants.R_sun / tls_constants.M_sun ** (1.0 / 3)
+    )
+    step = (
+        (2 * pi) ** (2.0 / 3)
+        / (3 * pi)
+        * density_term
+        / tls_constants.G ** (1.0 / 3)
+        / (span * oversampling_factor)
+    )
+    mid = 0.5 * (periods[1:] + periods[:-1]) * tls_constants.SECONDS_PER_DAY
+    gap = numpy.diff(periods) * tls_constants.SECONDS_PER_DAY
+    default_gap = 3 * (1 / mid) ** (2.0 / 3) * step * mid**2
+    ratio = gap / default_gap
+    i = int(numpy.argmax(ratio))
+    if ratio[i] > 2:
+        drift = span * gap[i] / mid[i] / 60
+        warnings.warn(
+            f"period_grid is up to {ratio[i]:.1f} times coarser than the default "
+            f"grid (near {mid[i] / tls_constants.SECONDS_PER_DAY:.5g} days): "
+            f"between neighbouring trial periods, the transits drift by "
+            f"{drift:.0f} minutes over the time span (default grid: "
+            f"{drift / ratio[i]:.0f} minutes). The fold then smears the transit, "
+            "so that the duration is too long and the depth too small. Use a "
+            "finer grid, or the default grid with period_min and period_max."
+        )

@@ -144,6 +144,7 @@ def test_ignored_parameters():
     numpy.testing.assert_array_equal(r.periods, grid)
     with warnings.catch_warnings():  # oversampling_factor is used: no warning
         warnings.simplefilter("error")
+        warnings.filterwarnings("ignore", message="period_grid is up to")  # coarse grid
         model.power(period_grid=grid, oversampling_factor=5, **KW)
 
 
