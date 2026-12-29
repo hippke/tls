@@ -142,3 +142,22 @@ def test_events_fold_precision(monkeypatch):
     monkeypatch.setenv("TLS_EVENTS_FOLD_PRECISION", "float16")
     with pytest.raises(ValueError):
         transitleastsquares(t, f, numpy.full(len(t), 1e-3)).power(**kw)
+
+
+def check_unsorted_same(t, y, dy, backend):
+    """Time stamps in random order give the result of the sorted light curve
+    (TLS <= 2.4.0: the events backends assumed sorted times and found nothing)."""
+    order = numpy.random.default_rng(7).permutation(len(t))
+    a, b = run(t, y, dy, backend), run(t[order], y[order], dy[order], backend)
+    assert numpy.isfinite(a.period)
+    numpy.testing.assert_array_equal(b.periods, a.periods)
+    numpy.testing.assert_array_equal(b.chi2, a.chi2)
+    assert b.period == a.period and b.duration == a.duration and b.T0 == a.T0
+    for key in ("SDE", "depth", "snr", "odd_even_mismatch"):
+        numpy.testing.assert_allclose(b[key], a[key], rtol=1e-9, err_msg=key)
+    numpy.testing.assert_allclose(b.transit_times, a.transit_times, rtol=1e-12)
+
+
+@pytest.mark.parametrize("backend", ["events", "events-ffa"])
+def test_unsorted_time(backend):
+    check_unsorted_same(*synthetic(), backend)

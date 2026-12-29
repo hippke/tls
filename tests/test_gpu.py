@@ -373,3 +373,10 @@ def test_gradient_fit_gpu():
     r2 = gp.search(t, f, e, rotation_period=2.3, fit_method="gradient", device="gpu", fit_device="cpu",
                    period_min=1.0, period_max=4.0)
     assert abs(r.period - 3.1) < 0.02 and abs(r2.period - 3.1) < 0.02
+
+
+def test_events_gpu_unsorted_time():
+    """events-gpu: time stamps in random order give the sorted result."""
+    from test_backend_events import check_unsorted_same, synthetic
+
+    check_unsorted_same(*synthetic(), "events-gpu")

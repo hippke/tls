@@ -177,6 +177,11 @@ class EventsBackend(SearchBackend):
         t = numpy.ascontiguousarray(p.t, dtype=float)
         r = numpy.ascontiguousarray(p.y, dtype=float) - 1.0
         w = 1.0 / numpy.ascontiguousarray(p.dy, dtype=float) ** 2
+        # The single events need the points in time order (cadence, time span,
+        # binary search); the result depends on the values only, not the order
+        if numpy.any(t[1:] < t[:-1]):
+            order = numpy.argsort(t, kind="stable")
+            t, r, w = t[order], r[order], w[order]
         chi2_0 = float(numpy.sum(r * r * w))
         cad = float(numpy.median(numpy.diff(t)))
         texp = cad
