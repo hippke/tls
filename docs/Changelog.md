@@ -8,6 +8,10 @@ The versioning scheme is: major.minor.revision
 - **minor:** Will be increased when adding functionality in a backwards-compatible manner. Will be documented in this changelog.
 - **revision:** Will be increased for backwards-compatible bug fixes and very minor added functionality. Will not always be documented in this changelog.
 
+## Unreleased
+
+- **Added:** `power(period_grid=periods)` searches the given trial periods (an array in units of days, in any order) instead of the default grid, with all backends; `gp.search` has the same parameter. `period_min` and `period_max` are then ignored (with a warning); `oversampling_factor` only sets the width of the running median of the SDE spectrum. Periods outside of the range that the default grid can cover (Roche limit to time span / `n_transits_min`) are ignored with a warning. See [Custom period grid](Python-interface.md#custom-period-grid).
+
 ## Version 2.4.1 (29 December 2026)
 
 - **Fixed:** `odd_even_mismatch` added the uncertainties of the mean depths of the odd and the even transits linearly. The two means come from different transits, so their uncertainties add in quadrature: $|d_{\rm odd} - d_{\rm even}| / \sqrt{\sigma_{\rm odd}^2 + \sigma_{\rm even}^2}$, the significance in standard deviations as documented. **The values are larger than before**, by up to a factor of $\sqrt{2}$ (for equal uncertainties of the odd and even depths, the usual case); thresholds on `odd_even_mismatch` need to be revised (for equal uncertainties, a value of 3 of earlier versions is now 4.2).

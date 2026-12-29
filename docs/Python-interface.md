@@ -34,6 +34,7 @@ Parameters used for the period search grid and the transit duration search grid.
 - `M_star_max`: *(float, default: 1.0)* Maximum stellar mass to be considered (in units of solar masses)
 - `period_min`: *(float)* Minimum trial period (in units of days). If none is given, the limit is derived from the Roche limit, assumed at a semi-major axis of $3 R_\star$ (a low-density planet around a solar-type star, 0.6 d for the Sun). A given `period_min` can only raise this limit, not lower it. For stars of a very different density, see the [note on the Roche limit](Python-interface.md#period-grid-roche)
 - `period_max`: *(float)* Maximum trial period (in units of days). Default: Half the duration of the time series
+- `period_grid`: *(array)* Trial periods (in units of days), used instead of the default period grid. See [Custom period grid](Python-interface.md#custom-period-grid)
 - `n_transits_min`: *(int, default: 2)* Minimum number of transits required. Overrules `period_max=time_span/n_transits_min`
 
 > [!NOTE]
@@ -59,7 +60,7 @@ Parameters to balance detection efficiency and computational requirements:
 
 - `duration_grid_step`: *(float, default: 1.1)* Grid step width between subsequent trial durations, so that ${\rm dur}_{n+1}={\rm dur}_n \times {\rm duration\_grid\_step}$. With the default value of 1.1, each subsequent trial duration is longer by 10%
 - `transit_depth_min`: *(float, default: 10 ppm)* Shallowest transit depth to be fitted. Transit depths down to half the transit_depth_min can be found at reduced sensitivity. A reasonable value should be estimated from the data to balance sensitivity and avoid fitting the noise floor. Overfitting may cause computational requirements larger by a factor of 10. For reference, the shallowest known transit is 11.9 ppm (Kepler-37b, [Barclay et al. 2013](http://adsabs.harvard.edu/abs/2013Natur.494..452B))
-- `oversampling_factor`: *(int, default: 3)* Oversampling of the period grid to avoid that the true period falls in between trial periods and is missed.
+- `oversampling_factor`: *(int, default: 3)* Oversampling of the period grid to avoid that the true period falls in between trial periods and is missed. Also sets the width of the running median that is subtracted from the power spectrum (`oversampling_factor * 30` grid points, see [below](Python-interface.md#sde-periodogram-detrending))
 - `T0_fit_margin`: *(float, default: 0.01)* Acceptable error margin of the mid-transit time T0. Unit: fraction of the transit duration (0.01 is 1%). For small datasets (e.g., Kepler K2; generally: \<10k datapoints), this can be set to 0 with minor speed penalty (seconds). Then, every single cadence is sampled. In data with many cadences, however, this can take very long and can have negligible benefits. As an example, consider a Kepler LC light curve of 60000 points, with a maximum fractional transit duration $T_{14}/P=0.12$. The longest phase-folded transit signal to be tested is then 7200 points long. With Kepler noise, shifting this signal point-by-point is overkill. Shifting by 1% of the transit duration would result in shifts of 72 cadences for this specific signal.
 - `T0_search_margin`: *(float, default: same as T0_fit_margin)* Resolution of the T0 grid **during the period search**, in the same units as `T0_fit_margin`. The search skips phase shifts for trial templates wider than 1/margin cadences. In TLS \<= 1.33, `T0_fit_margin` silently had this second role; the two resolutions can now be controlled independently.
 
@@ -83,6 +84,27 @@ The `power` spectrum (the "SDE-ogram") is obtained from the raw spectrum by subt
 
 > [!NOTE]
 > Use `SDE_detrend="hybrid"` when the noise background of your data is not white, e.g., when detrending residuals leave period-dependent plateaus. For such cases, the median-only SDE can over- or underestimate the significance of peaks; the hybrid detrend measures the SDE against a physically motivated background. For white noise, both options are equivalent. The default `"median"` is unchanged and reproduces TLS \<= 1.33 exactly.
+
+## Custom period grid
+
+<a id="custom-period-grid"></a>
+
+`power(period_grid=periods)` searches the given trial periods instead of the default grid:
+
+    from transitleastsquares import transitleastsquares, period_grid
+    periods = period_grid(R_star=1, M_star=1, time_span=t.max() - t.min(), oversampling_factor=5)
+    periods = periods[(periods > 3) & (periods < 8)]
+    results = transitleastsquares(t, y).power(period_grid=periods, oversampling_factor=5)
+
+- The periods are a 1-dimensional array (or list) in units of days, finite and positive (else a `ValueError` is raised), in any order. Duplicates are removed with a warning. `results.periods` and all spectra are in ascending order of the period, as always.
+- `period_min` and `period_max` are ignored (with a warning).
+- `oversampling_factor` has no effect on the trial periods, but it still sets the width of the running median that is subtracted from the power spectrum: `oversampling_factor * 30` grid points. Give the value with which the grid was made. With the grid, the `oversampling_factor` and the other parameters of a default run, the results are identical to that run.
+- Periods outside of the range that the default grid can cover are ignored with a warning, or with a `ValueError` if none is left: shorter than the [Roche limit](Python-interface.md#period-grid-roche) of the star (`R_star`, `M_star`) and of the Sun (0.6 d), or longer than the time span (at least 5 days) divided by `n_transits_min`. Use `n_transits_min=1` for periods up to the time span.
+- The trial durations are derived from the shortest and the longest period and the stellar limits, as for the default grid.
+- All backends accept the grid, as does [`gp.search`](GP-search.md).
+
+> [!NOTE]
+> The SDE compares the highest peak with the scatter of the spectrum. It is meaningful only with many trial periods (at least 100), spaced finely enough (see [Period grid](Python-interface.md#period-grid)). In a coarse grid, a transit signal can fall in between two trial periods. In a very fine grid, the peak of a signal can be wider than the running median (90 grid points for `oversampling_factor=3`), which then removes the peak from `power` and the `SDE`: raise `oversampling_factor` with the density of the grid.
 
 ## Return values
 
@@ -171,7 +193,7 @@ $$f_{\rm max}=\frac{1}{2 \pi} \sqrt{\frac{GM}{(3R)^3}}; f_{\rm min}=2/S$$
 >
 > The orbital period at a given semi-major axis follows from Kepler's third law, $P = 2\pi \sqrt{a^3/(GM_\star)}$, with $a = \max\left[2.44 R_\star (\rho_\star/\rho_p)^{1/3},\, R_\star\right]$ for a fluid body or $a = R_\star (2 \rho_\star/\rho_p)^{1/3}$ for a rigid body. Choose the $\rho_p$ that is plausible for your target population.
 >
-> `period_min` is applied after the grid has been generated, so it can only *raise* the lower limit, which is the right tool for dense stars (set it to the Roche period). It cannot extend the search below the default minimum, so for low-density stars the searched range cannot currently be extended to shorter periods with `period_min`. The default minimum is set by `M_star` and `R_star` alone, through $f_{\rm max} \propto \sqrt{M_\star / R_\star^3}$, and these also set the period sampling, so they should not be changed just to move the lower limit.
+> `period_min` is applied after the grid has been generated, so it can only *raise* the lower limit, which is the right tool for dense stars (set it to the Roche period). It cannot extend the search below the default minimum, so for low-density stars the searched range cannot be extended to shorter periods with `period_min`. Give the trial periods with [`period_grid`](Python-interface.md#custom-period-grid) instead (possible down to the default minimum for the Sun, 0.6 d). The default minimum is set by `M_star` and `R_star` alone, through $f_{\rm max} \propto \sqrt{M_\star / R_\star^3}$, and these also set the period sampling, so they should not be changed just to move the lower limit.
 
 #### `period_grid(parameters)`
 

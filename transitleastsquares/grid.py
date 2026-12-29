@@ -218,3 +218,77 @@ def period_grid(
             _is_fallback=True,
         )
     return periods[selected_index]  # periods in [days]
+
+
+def _searchable_range(R_star, M_star, time_span, oversampling_factor, n_transits_min):
+    """Shortest and longest period (days) that period_grid() can return for any
+    period_min, period_max: from the Roche limit of the star, or of the Sun if
+    that is shorter, to time_span / n_transits_min, with at least 5 days for
+    time_span (the solar values and the 5 days are those of its fallback grid)."""
+    lower = float("inf")
+    for R, M in ((R_star, M_star), (1, 1)):
+        R = min(max(R, 0.01), 10000) * tls_constants.R_sun
+        M = min(max(M, 0.01), 1000) * tls_constants.M_sun
+        f_max = 1.0 / (2 * pi) * sqrt(tls_constants.G * M / (3 * R) ** 3)
+        # The default grid ends up to one step beyond the limit
+        step = (
+            (2 * pi) ** (2.0 / 3)
+            / (3 * pi)
+            * R
+            / (tls_constants.G * M) ** (1.0 / 3)
+            / (time_span * tls_constants.SECONDS_PER_DAY * min(oversampling_factor, 1))
+        )
+        f_max = (f_max ** (1.0 / 3) + step) ** 3
+        lower = min(lower, 1 / f_max / tls_constants.SECONDS_PER_DAY)
+    # Margin for the rounding errors of the default grid
+    return lower * (1 - 1e-9), max(time_span, 5) / n_transits_min * (1 + 1e-9)
+
+
+def sorted_periods(periods):
+    """Check user-supplied trial periods (1-D array-like, any order): returns a
+    new array in ascending order without duplicates."""
+    periods = numpy.array(periods, dtype=float)  # a copy
+    if periods.ndim != 1:
+        raise ValueError("period_grid must be 1-dimensional")
+    if len(periods) == 0:
+        raise ValueError("period_grid must not be empty")
+    if not numpy.all(numpy.isfinite(periods)):
+        raise ValueError("period_grid must be finite")
+    if numpy.min(periods) <= 0:
+        raise ValueError("period_grid must be positive")
+    unique = numpy.unique(periods)  # sorted
+    if len(unique) < len(periods):
+        warnings.warn(
+            f"period_grid: removed {len(periods) - len(unique)} duplicate periods"
+        )
+    return unique
+
+
+def custom_period_grid(
+    periods,
+    R_star,
+    M_star,
+    time_span,
+    oversampling_factor=tls_constants.OVERSAMPLING_FACTOR,
+    n_transits_min=tls_constants.N_TRANSITS_MIN,
+):
+    """The period grid (days) for user-supplied trial periods: sorted_periods(),
+    limited to the range that the default grid can cover (as for period_min and
+    period_max, but with a warning)."""
+    unique = sorted_periods(periods)
+    lower, upper = _searchable_range(
+        R_star, M_star, time_span, oversampling_factor, n_transits_min
+    )
+    selected = unique[(unique >= lower) & (unique <= upper)]
+    if len(selected) == 0:
+        raise ValueError(
+            f"Empty period grid: no period of period_grid is within {lower:.5g} to "
+            f"{upper:.5g} days (Roche limit to time span / n_transits_min)."
+        )
+    if len(selected) < len(unique):
+        warnings.warn(
+            f"period_grid: ignoring {len(unique) - len(selected)} of {len(unique)} "
+            f"periods outside of {lower:.5g} to {upper:.5g} days "
+            "(Roche limit to time span / n_transits_min)"
+        )
+    return selected

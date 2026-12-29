@@ -23,7 +23,8 @@ from transitleastsquares.gp.events import (
 )
 from transitleastsquares.gp.fold_ffa import FOLD_NAMES, fold_ffa, fold_options
 from transitleastsquares.gp.statespace import kalman_whiten, n_segments, transition_matrices
-from transitleastsquares.grid import T14_durations, duration_limit_masses, period_grid
+from transitleastsquares.grid import T14_durations, custom_period_grid, duration_limit_masses
+from transitleastsquares.grid import period_grid as default_period_grid
 from transitleastsquares.stats import spectra
 
 FOLDS = ("blocked",) + FOLD_NAMES
@@ -140,6 +141,7 @@ def _search(
     duration_min_scale=1.0,
     grid_transits_min=None,
     segments=None,
+    period_grid=None,
 ):
     """Periodic transit search with the GP baseline marginalised.
 
@@ -176,6 +178,8 @@ def _search(
     duration_min_scale: factor on the shortest trial duration of each period.
     grid_transits_min: the longest trial period is span / grid_transits_min
     (default n_transits_min).
+    period_grid: None, or the trial periods (days), instead of the grid from
+    period_min, period_max and oversampling_factor.
     segments: None, or index ranges (a, b) of t, each with its own filter;
     model is then a list with one model per segment. Strided T0 grid, no Bayes
     factors, no bin_fraction."""
@@ -219,8 +223,11 @@ def _search(
 
     span = t.max() - t.min()
     grid_transits = n_transits_min if grid_transits_min is None else grid_transits_min
-    periods = np.sort(period_grid(1.0, 1.0, span, period_min, period_max, oversampling_factor,
-                                  n_transits_min=grid_transits))
+    if period_grid is not None:
+        periods = custom_period_grid(period_grid, 1.0, 1.0, span, oversampling_factor, grid_transits)
+    else:
+        periods = np.sort(default_period_grid(1.0, 1.0, span, period_min, period_max, oversampling_factor,
+                                              n_transits_min=grid_transits))
     m_short, m_long = duration_limit_masses(R_star_min, R_star_max, M_star_min, M_star_max)
     dmin = T14_durations(R_star_min, m_short, periods, True) * duration_min_scale
     dmax = T14_durations(R_star_max, m_long, periods, False)

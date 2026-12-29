@@ -35,6 +35,7 @@ Baseline and fit:
 Search grid (as in TLS):
 
 - `period_min`, `period_max`, `oversampling_factor`, `duration_grid_step`: Period and duration grids, see [Python interface](Python-interface.md).
+- `period_grid`: *(array)* Trial periods (days), used instead of the default grid, see [Custom period grid](Python-interface.md#custom-period-grid). The longest period is the time span divided by `grid_transits_min`.
 - `n_transits_min`: *(int, default: 2)* Minimum number of transits with data.
 - `grid_transits_min`: *(int)* The longest trial period is the time span divided by this (default: `n_transits_min`). Two transits fit into the time span at all periods below it, so `n_transits_min=2, grid_transits_min=1` searches all periods up to the time span with at least two transits.
 - `R_star_min`, `R_star_max`, `M_star_min`, `M_star_max`: *(float, default: TLS defaults)* Stellar limits of the duration grid.

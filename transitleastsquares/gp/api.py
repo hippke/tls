@@ -15,6 +15,7 @@ from transitleastsquares.gp.baselines import (
     robust_errors,
 )
 from transitleastsquares.gp.core import _search
+from transitleastsquares.grid import sorted_periods
 from transitleastsquares.helpers import cleaned_array
 
 BASELINES = {"rotation": RotationBaseline, "spline": SplineBaseline}
@@ -145,6 +146,7 @@ def search(
     trend=True,
     use_threads=None,
     timings=None,
+    period_grid=None,
 ):
     """Periodic transit search with a Gaussian-process baseline marginalised.
 
@@ -226,9 +228,19 @@ def search(
     use_threads: numba threads for the fit and the search (default: numba's
         current setting).
     timings: optional dict, filled with the wall time per stage.
+    period_grid: trial periods in days (1-D array-like, any order), used
+        instead of the default grid; period_min and period_max are then
+        ignored, and oversampling_factor only sets the width of the running
+        median of the SDE spectrum.
 
     Returns GPSearchResults.
     """
+    if period_grid is not None:
+        ignored = [name for name, value, default in (("period_min", period_min, 0),
+                                                     ("period_max", period_max, float("inf"))) if value != default]
+        if ignored:
+            warnings.warn(f"Ignoring {', '.join(ignored)} because period_grid is given")
+        period_grid = sorted_periods(period_grid)  # before the fit: errors at once
     t, y, dy = _prepare(t, y, dy)
     segments = None
     if segment_gap is not None:
@@ -272,6 +284,7 @@ def search(
             fold=fold, fold_precision=fold_precision, device=device, bin_fraction=bin_fraction, timings=timings,
             R_star_min=R_star_min, R_star_max=R_star_max, M_star_min=M_star_min, M_star_max=M_star_max,
             duration_min_scale=duration_min_scale, grid_transits_min=grid_transits_min, segments=used,
+            period_grid=period_grid,
         )
     finally:
         numba.set_num_threads(old)

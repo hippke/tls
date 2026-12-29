@@ -199,6 +199,7 @@ VALID_PARAMETERS = [
     "M_star_max",
     "period_min",
     "period_max",
+    "period_grid",
     "n_transits_min",
     "per",
     "rp",

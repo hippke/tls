@@ -6,6 +6,7 @@ import warnings
 import numpy
 
 from transitleastsquares import tls_constants
+from transitleastsquares.grid import custom_period_grid
 from transitleastsquares.helpers import cleaned_array, impact_to_inclination
 
 
@@ -74,6 +75,12 @@ def validate_args(self, kwargs):
         raise ValueError('SDE_detrend must be "median" or "hybrid"')
     self.period_max = kwargs.get("period_max", float("inf"))
     self.period_min = kwargs.get("period_min", 0)
+    self.period_grid = kwargs.get("period_grid", None)
+    if self.period_grid is not None:  # replaces the default grid
+        ignored = [key for key in ("period_min", "period_max") if key in kwargs]
+        if ignored:
+            warnings.warn(f"Ignoring {', '.join(ignored)} because period_grid is given")
+        self.period_min, self.period_max = 0, float("inf")
     self.n_transits_min = kwargs.get("n_transits_min", tls_constants.N_TRANSITS_MIN)
 
     self.R_star_min = kwargs.get("R_star_min", tls_constants.R_STAR_MIN)
@@ -165,6 +172,15 @@ def validate_args(self, kwargs):
         raise ValueError("n_transits_min must be an integer value")
     if self.n_transits_min < 1:
         raise ValueError("n_transits_min must be an integer value >= 1")
+    if self.period_grid is not None:
+        self.period_grid = custom_period_grid(
+            self.period_grid,
+            R_star=self.R_star,
+            M_star=self.M_star,
+            time_span=numpy.max(self.t) - numpy.min(self.t),
+            oversampling_factor=self.oversampling_factor,
+            n_transits_min=self.n_transits_min,
+        )
 
     if not isinstance(self.use_threads, int) or self.use_threads < 1:
         raise ValueError("use_threads must be an integer value >= 1")

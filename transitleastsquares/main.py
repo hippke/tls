@@ -62,15 +62,18 @@ class transitleastsquares:
         )
 
     def _grids(self):
-        periods = period_grid(
-            R_star=self.R_star,
-            M_star=self.M_star,
-            time_span=numpy.max(self.t) - numpy.min(self.t),
-            period_min=self.period_min,
-            period_max=self.period_max,
-            oversampling_factor=self.oversampling_factor,
-            n_transits_min=self.n_transits_min,
-        )
+        if self.period_grid is not None:  # power(period_grid=...), ascending
+            periods = self.period_grid[::-1]  # descending, as the default grid
+        else:
+            periods = period_grid(
+                R_star=self.R_star,
+                M_star=self.M_star,
+                time_span=numpy.max(self.t) - numpy.min(self.t),
+                period_min=self.period_min,
+                period_max=self.period_max,
+                oversampling_factor=self.oversampling_factor,
+                n_transits_min=self.n_transits_min,
+            )
         durations = duration_grid(
             periods,
             shortest=1 / len(self.t),
@@ -212,7 +215,16 @@ class transitleastsquares:
 
     # ------------------------------------------------------------------ power
     def power(self, **kwargs):
-        """Compute the periodogram for a set of user-defined parameters"""
+        """Compute the periodogram for a set of user-defined parameters.
+
+        period_grid: trial periods in days (1-D array-like, any order), used
+            instead of the default grid; period_min and period_max are then
+            ignored. oversampling_factor has no effect on these periods, but
+            still sets the width of the running median of the SDE spectrum
+            (30 * oversampling_factor grid points): give the value with which
+            the grid was made.
+        All parameters: docs/Python-interface.md
+        """
         self, kwargs = validate_args(self, kwargs)
         backend = get_backend(self.backend)
         # numba: compile on the first run (with a message), else load the
