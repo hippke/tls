@@ -4,7 +4,7 @@ import pytest
 
 import foldedleastsquares.main as fls_main
 from foldedleastsquares import DefaultTransitTemplateGenerator, transitleastsquares
-from foldedleastsquares.stats import spectra
+from foldedleastsquares.stats import period_uncertainty, spectra
 
 pytestmark = pytest.mark.integration
 
@@ -124,3 +124,8 @@ def test_odd_even_mismatch_in_quadrature():
         r.depth_mean_odd[1], r.depth_mean_even[1]
     )
     assert r.odd_even_mismatch == pytest.approx(expected)
+
+
+def test_period_uncertainty_does_not_wrap():
+    periods = np.linspace(0.5, 20, 5000)
+    assert period_uncertainty(periods, np.exp(-0.5 * ((periods - 0.505) / 0.02) ** 2)) == float("inf")

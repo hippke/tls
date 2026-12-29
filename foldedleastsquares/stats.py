@@ -99,6 +99,8 @@ def period_uncertainty(periods, power):
         idx = index_highest_power
         while True:
             idx -= 1
+            if idx < 0:  # negative indices must not wrap around
+                raise IndexError
             if power[idx] <= 0.5 * power[index_highest_power]:
                 idx_lower = idx
                 break

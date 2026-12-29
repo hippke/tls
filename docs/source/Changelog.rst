@@ -30,6 +30,7 @@ versions since 1.0.23 are in the commit history. What this section records start
 :Fixed: Duration template and reported ``SDE`` are now taken from the period with the highest corrected ``power`` rather than ``argmin(chi2)`` or the pre-correction peak (ported from TLS 2.0 and aligned with ``power_neighbour_correction``).
 :Fixed: Unfitted searches are now detected from ``all(test_statistic_depths == 0)`` rather than ``max(chi2) == min(chi2)``, so a short grid of closely spaced periods with equal chi2 is no longer treated as a missing fit (ported from TLS 2.0).
 :Fixed: ``odd_even_mismatch`` now combines the odd and even depth uncertainties in quadrature (``numpy.hypot``) instead of adding them linearly, so the reported value is in standard deviations as documented (ported from TLS 2.4.1).
+:Fixed: ``period_uncertainty`` no longer wraps negative array indices when the peak is near ``period_min``, returning ``inf`` instead of a negative uncertainty (ported from TLS 2.0).
 
 
 Version 1.0.23 (12 March 2019)
