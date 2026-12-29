@@ -70,7 +70,8 @@ TRANSIT_MODEL = "tls"
 
 # Unique depth of trial signals (at various durations). These are rescaled in
 # depth so that their integral matches the mean flux in the window in question.
-# In principle, "signal_depth" is an arbitrary value >0 and <1
+# "signal_depth" is an arbitrary value >0 and <1: the results do not depend on
+# it (since TLS 2.4.1; earlier versions were correct only for 0.5)
 SIGNAL_DEPTH = 0.5
 
 # Maximum fractional transit duration ever observed is 0.117

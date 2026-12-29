@@ -12,6 +12,7 @@ The versioning scheme is: major.minor.revision
 
 - **Fixed:** `odd_even_mismatch` added the uncertainties of the mean depths of the odd and the even transits linearly. The two means come from different transits, so their uncertainties add in quadrature: $|d_{\rm odd} - d_{\rm even}| / \sqrt{\sigma_{\rm odd}^2 + \sigma_{\rm even}^2}$, the significance in standard deviations as documented. **The values are larger than before**, by up to a factor of $\sqrt{2}$ (for equal uncertainties of the odd and even depths, the usual case); thresholds on `odd_even_mismatch` need to be revised (for equal uncertainties, a value of 3 of earlier versions is now 4.2).
 - **Fixed:** The backends `events`, `events-ffa` and `events-gpu` assumed time stamps in ascending order: for unsorted time stamps they found a wrong signal or none (`events-gpu` could fail with an `IndexError`). They now sort the data for the search; the results equal those of the sorted light curve. The other backends sort where needed and were not affected.
+- **Fixed:** `tls_constants.SIGNAL_DEPTH`, the depth of the cached transit templates, is an arbitrary normalisation, but the ratio of bottom depth to mean depth of the templates (`overshoot`) was computed correctly only for the default value 0.5. Other values gave wrong depths and chi2 values (inverted templates above about 0.85), and the `numba` backend kept the value it was compiled with. The results no longer depend on `SIGNAL_DEPTH`; for the default they are unchanged (bit for bit).
 
 ## Version 2.4.0 (27 December 2026)
 

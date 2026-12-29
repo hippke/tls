@@ -47,6 +47,7 @@ def lowest_residuals_in_this_duration(
     chosen_transit_row,
     constant_residual,
     T0_fit_margin,
+    signal_depth,
 ):
     """Slide the template of one duration over the phase-folded data and return
     (lowest chi2, template row, depth) for this duration.
@@ -72,7 +73,7 @@ def lowest_residuals_in_this_duration(
             data = patched_data_arr[i : i + duration]
             dy = inverse_squared_patched_dy_arr[i : i + duration]
             target_depth = mean[i] * overshoot
-            scale = tls_constants.SIGNAL_DEPTH / target_depth
+            scale = signal_depth / target_depth
             reverse_scale = 1 / scale  # speed: one division now, many mults later
 
             # Scale model and calculate residuals
@@ -201,6 +202,8 @@ def search_period(
             chosen_transit_row=chosen_transit_row,
             constant_residual=constant_residual,
             T0_fit_margin=T0_fit_margin,
+            # at call time: a numba global would be frozen at compile time
+            signal_depth=float(tls_constants.SIGNAL_DEPTH),
         )
 
         if this_residual < summed_residual_in_rows:

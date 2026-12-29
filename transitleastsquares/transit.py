@@ -146,6 +146,25 @@ def fractional_transit(
     return result
 
 
+def template_overshoot(signal):
+    """Ratio of the bottom depth to the mean depth of a template (>= 1).
+
+    The search fits a template, scaled from its depth SIGNAL_DEPTH, with the
+    depth (1 - mean flux in the window) * overshoot at the bottom, so that its
+    mean depth matches the mean flux of the data; for a template that reaches
+    its full depth the ratio is (1 - min) / (1 - mean) = SIGNAL_DEPTH / (1 -
+    mean). TLS <= 2.4.0 used 1 / (2 - mean / min), equal to it only for min =
+    0.5, i.e. the default SIGNAL_DEPTH = 0.5 (other values gave wrong depths,
+    inverted for SIGNAL_DEPTH >~ 0.85). The same expression is now evaluated
+    on the template rescaled to the depth 0.5: the value no longer depends on
+    SIGNAL_DEPTH and is bit for bit that of TLS <= 2.4.0 for 0.5.
+    """
+    scale = 0.5 / tls_constants.SIGNAL_DEPTH
+    mean = 1 - (1 - numpy.mean(signal)) * scale
+    bottom = 1 - (1 - numpy.min(signal)) * scale
+    return 1 / (2 - mean / bottom)
+
+
 class _LazyTemplates:
     """lc_arr of get_cache for a backend that does not search with the templates:
     a template is computed when it is asked for (each costs milliseconds on long
@@ -236,11 +255,7 @@ def get_cache(
         signal = scaled_transit[first_sample:last_sample]
         lc_arr.append(signal)
 
-        # Fraction of transit bottom and mean flux
-        overshoot = numpy.mean(signal) / numpy.min(signal)
-
-        # Later, we multiply the inverse fraction ==> convert to inverse percentage
-        lc_cache_overview["overshoot"][row] = 1 / (2 - overshoot)
+        lc_cache_overview["overshoot"][row] = template_overshoot(signal)
         row += 1
 
     if row == 0:
