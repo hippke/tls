@@ -216,15 +216,9 @@ def all_transit_times(T0, t, period):
 def calculate_transit_duration_in_days(t, period, transit_times, duration):
     """Return estimate for transit duration in days"""
 
-    # Difference between (time series duration / period) and epochs
-    transit_duration_in_days_raw = (
-        duration * calculate_stretch(t, period, transit_times) * period
-    )
-
-    # Correct the duration for gaps in the data
-    transit_duration_in_days = transit_duration_in_days_raw * calculate_fill_factor(t)
-
-    return transit_duration_in_days
+    # The gaps between observing blocks do not shrink the folded curve, so the duration must not be scaled by
+    # calculate_fill_factor (https://github.com/hippke/tls/issues/83)
+    return duration * calculate_stretch(t, period, transit_times) * period
 
 
 def calculate_stretch(t, period, transit_times):

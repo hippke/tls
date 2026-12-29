@@ -185,8 +185,6 @@ class DefaultTransitTemplateGenerator(TransitTemplateGenerator):
             # Data phase 0.5 is not always at the midpoint (not at cadence: len(y)/2),
             # so we need to roll the model to match the model so that its mid-transit
             # is at phase=0.5
-            fill_factor = calculate_fill_factor(transitleastsquares.t)
-            fill_half = 1 - ((1 - fill_factor) * 0.5)
             stretch = calculate_stretch(transitleastsquares.t, period, transit_times)
             internal_samples = (
                 int(len(transitleastsquares.y) / len(transit_times))
@@ -196,7 +194,7 @@ class DefaultTransitTemplateGenerator(TransitTemplateGenerator):
             model_folded_model = self.fractional_transit(
                 period_grid=period_grid,
                 duration_grid=durations,
-                duration=duration * maxwidth_in_samples * fill_half,
+                duration=duration * maxwidth_in_samples,
                 maxwidth=maxwidth_in_samples / stretch,
                 depth=1 - depth,
                 samples=int(len(transitleastsquares.t / len(transit_times))),
