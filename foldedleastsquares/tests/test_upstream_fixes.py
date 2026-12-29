@@ -2,7 +2,9 @@
 import numpy as np
 import pytest
 
+import foldedleastsquares.main as fls_main
 from foldedleastsquares import DefaultTransitTemplateGenerator, transitleastsquares
+from foldedleastsquares.stats import spectra
 
 pytestmark = pytest.mark.integration
 
@@ -52,3 +54,56 @@ def test_empty_period_grid_raises():
         DefaultTransitTemplateGenerator().period_grid(
             1.0, 1.0, 27, period_min=20.0, period_max=21.0, n_transits_min=2
         )
+
+
+def test_sde_matches_highest_corrected_power_period():
+    n = 400
+    baseline = 1000.0
+    chi2 = np.full(n, baseline + 5.0)
+    chi2[200:300] = baseline - 2.0
+    chi2[250] = baseline - 6.0
+    chi2[100] = baseline - 10.0
+    _, _, power, _, sde = spectra(chi2, oversampling_factor=1, chi2_baseline=baseline)
+    assert np.argmax(power) == 250
+    assert sde == pytest.approx(np.max(power))
+
+
+def test_duration_comes_from_highest_power_period(monkeypatch):
+    t, y, _ = light_curve([1500], 5.3)
+    periods = np.linspace(4.0, 6.0, 200)
+    baseline = float(len(y))
+    chi2_map = {float(p): baseline + 5.0 for p in periods}
+    row_map = {float(p): 1 for p in periods}
+    for p in periods[110:150]:
+        chi2_map[float(p)] = baseline - 2.0
+    chi2_map[float(periods[130])] = baseline - 6.0
+    row_map[float(periods[130])] = 2
+    chi2_map[float(periods[30])] = baseline - 10.0
+    row_map[float(periods[30])] = 0
+
+    captured = {}
+    orig_calc = DefaultTransitTemplateGenerator.calculate_results
+
+    def spy_calc(self, no_transits_were_fit, chi2, chi2red, chi2_min, chi2red_min,
+                 test_statistic_periods, test_statistic_depths, tls_obj, lc_arr,
+                 best_row, period_grid, durations, duration, maxwidth_in_samples, chi2_baseline):
+        captured["best_row"] = best_row
+        return orig_calc(
+            self, no_transits_were_fit, chi2, chi2red, chi2_min, chi2red_min,
+            test_statistic_periods, test_statistic_depths, tls_obj, lc_arr,
+            best_row, period_grid, durations, duration, maxwidth_in_samples, chi2_baseline,
+        )
+
+    monkeypatch.setattr(
+        fls_main,
+        "search_period",
+        lambda *args, period, **kwargs: (
+            period, chi2_map[float(period)], row_map[float(period)], 0.995
+        ),
+    )
+    monkeypatch.setattr(DefaultTransitTemplateGenerator, "calculate_results", spy_calc)
+
+    transitleastsquares(t, y).power(
+        period_grid=periods, oversampling_factor=1, use_threads=1, show_progress_bar=False
+    )
+    assert captured["best_row"] == 2

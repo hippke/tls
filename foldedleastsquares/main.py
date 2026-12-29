@@ -11,6 +11,7 @@ from .template_generator.tailed_transit_template_generator import TailedTransitT
 from .template_generator.default_transit_template_generator import DefaultTransitTemplateGenerator
 from . import tls_constants
 from .core import search_period
+from .stats import spectra
 from .validate import validate_inputs, validate_args
 
 _WORKER_SEARCH_PERIOD = None
@@ -168,15 +169,17 @@ class transitleastsquares(object):
         test_statistic_residuals = numpy.array(test_statistic_residuals)[sort_index]
         test_statistic_rows = numpy.array(test_statistic_rows)[sort_index]
         test_statistic_depths = numpy.array(test_statistic_depths)[sort_index]
-        idx_best = numpy.argmin(test_statistic_residuals)
-        best_row = int(test_statistic_rows[idx_best])
-        duration = lc_cache_overview["duration"][best_row]
-        maxwidth_in_samples = int(numpy.max(durations) * numpy.size(self.t))
         if max(test_statistic_residuals) == min(test_statistic_residuals) and len(test_statistic_residuals) > 1:
             no_transits_were_fit = True
             warnings.warn('No transit were fit. Try smaller "transit_depth_min"')
         else:
             no_transits_were_fit = False
+        # The duration must come from the period that is reported: the one with the highest power, not the lowest chi2
+        idx_best = 0 if no_transits_were_fit else numpy.argmax(
+            spectra(test_statistic_residuals, self.oversampling_factor, len(self.y))[2])
+        best_row = int(test_statistic_rows[idx_best])
+        duration = lc_cache_overview["duration"][best_row]
+        maxwidth_in_samples = int(numpy.max(durations) * numpy.size(self.t))
         chi2 = test_statistic_residuals
         degrees_of_freedom = 4
         chi2red = test_statistic_residuals / (len(self.t) - degrees_of_freedom)

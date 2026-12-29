@@ -127,11 +127,14 @@ def spectra(chi2, oversampling_factor, chi2_baseline):
         # Re-normalize to range between median = 0 and peak = SDE
         # shift down to the mean being zero
         power = power - numpy.mean(power)
-        SDE = numpy.max(power / numpy.std(power))
-        # scale factor to touch max=SDE
-        scale = SDE / numpy.max(power)
+        sde_of_periods = power / numpy.std(power)
         power = power_neighbour_correction(power, kernel, chi2, chi2_baseline)
-        power = power * scale
+        # SDE of the period with the highest corrected power, which is the one that is reported
+        SDE = sde_of_periods[numpy.argmax(power)]
+        # scale factor to touch max=SDE
+        max_power = numpy.max(power)
+        if max_power > 0:
+            power = power * SDE / max_power
     else:
         power = power_raw
         SDE = SDE_raw
